@@ -13,13 +13,12 @@ rule samtools_filter_Exome:
     benchmark:
        str(BENCHMARKS_PATH / "BAM" / "Exome" / "{sample}_bam_orfeum.benchmark.txt")
     shell:
-        ## Pour STAR       
-        ''' awk -F'\t' '/^@/ && !seen[$0]++ || $15 == "nM:i:1" || $15 == "nM:i:0"' {input.sam_star} > {params.sam} ;'''       
-        # Pour Bowtie2        
-        '''awk -F'\t' '!/^@/ && ($15 == "XM:i:1" || $15 == "XM:i:0")' {input.sam_bowtie2} 1>> {params.sam} ;'''        
-        # Samtools filter        
-        "samtools view -@ 20 -F 3588 -h -b {params.sam} | samtools sort -@ 20 -o {output.bam};"
-        " rm {params.sam};" 
+        """
+        awk -F'\\t' '/^@/ {{if (!seen[$0]++) print; next}} {{for (i=12; i<=NF; i++) if ($i=="nM:i:0" || $i=="nM:i:1") {{print; next}}}}' {input.sam_star} > {params.sam}
+        awk -F'\\t' '!/^@/ {{for (i=12; i<=NF; i++) if ($i=="XM:i:0" || $i=="XM:i:1") {{print; next}}}}' {input.sam_bowtie2} >> {params.sam}
+        samtools view -u -F 3588 -h {params.sam} | samtools sort -@ {threads} -o {output.bam}
+        rm -f {params.sam}
+        """
 
 rule samtools_index_Exome:
     input: 

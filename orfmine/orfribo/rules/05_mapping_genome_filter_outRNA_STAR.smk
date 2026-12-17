@@ -20,13 +20,15 @@ rule index_reference_STAR:
         str(FASTA_PATH)
     output:
         directory(str(DATA_PROCESSING_PATH / "Mapping" / "Genome" / "Star" / "Index"))
+    threads:
+        THREADS_NB
     log:
         str(LOGS_PATH / "Mapping" / "Genome" / "Star" / "Index" / "Genome_index.log")
     benchmark:
         str(BENCHMARKS_PATH / "Mapping" / "Genome" / "Star" / "Index" / "Genome_index.txt")
     shell:
-        "mkdir {output} && "
-        "STAR --runThreadN 20 --runMode genomeGenerate --genomeDir {output} --genomeFastaFiles {input} --genomeSAindexNbases 4  > {log} 2>&1 " 
+        "mkdir -p {output} && "
+        "STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir {output} --genomeFastaFiles {input} --genomeSAindexNbases 4 > {log} 2>&1 "
         
 rule Mapping_Genome_STAR_Bowtie2:
     input: 

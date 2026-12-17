@@ -8,17 +8,18 @@ rule samtools_filter:
     resources:
        mem_mb = round(MEM_MB / 3)
     threads:
-       MEM_MB
+       THREADS_NB
     params:
        sam = str(RESULTS_PATH / "BAM" / "Genome" / "{sample}" / "{sample}.sam")
     benchmark:
        str(BENCHMARKS_PATH / "BAM" / "Genome" / "{sample}_bam_Genome.benchmark.txt")
     shell:
-       "set +o pipefail ;"
-       ''' awk -F'\t' '$1 ~ /^@/ || $15 == "nM:i:1" || $15 == "nM:i:0"' {input.sam_star} > {params.sam} ;'''
-       '''awk -F'\t' '!/^@/ && ($15 == "XM:i:1" || $15 == "XM:i:0")' {input.sam_bowtie2} 1>> {params.sam}; ''' 
-       "samtools view -@ 20 -F 3844 -q 1 -h -b {params.sam} | samtools sort -@ 20 -o {output.bam};" 
-       " rm {params.sam};"
+       """
+       awk -F'\\t' '/^@/ {{print; next}} {{for (i=12; i<=NF; i++) if ($i=="nM:i:0" || $i=="nM:i:1") {{print; next}}}}' {input.sam_star} > {params.sam}
+       awk -F'\\t' '!/^@/ {{for (i=12; i<=NF; i++) if ($i=="XM:i:0" || $i=="XM:i:1") {{print; next}}}}' {input.sam_bowtie2} >> {params.sam}
+       samtools view -u -F 3844 -q 1 -h {params.sam} | samtools sort -@ {threads} -o {output.bam}
+       rm -f {params.sam}
+       """
 
 rule samtools_index:
     input:
