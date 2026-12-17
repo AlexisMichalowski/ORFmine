@@ -18,7 +18,7 @@ rule find_adapter:
         rscript = find_adapter_sequence
      shell:
         """
-        touch {output.adapter} 2> {log.touch}
+        : > {output.adapter} 2> {log.touch}
         if [ "{params.trimmed}" = "1" ]; then
             echo "Reads are already trimmed; skipping adapter detection." > {log.already_trimmed}
         elif [ -n "{params.adapter}" ]; then

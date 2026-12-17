@@ -79,6 +79,7 @@ def get_parser():
     parser.add_argument("-P", "--preview", action='store_true', default=False, help="Only dry-run the workflow (default False)")
     parser.add_argument('--dag', action='store_true', default=False, help='Generate a DAG image of the worfklow ("dag.svg")')
     parser.add_argument("-F", "--forceall", action='store_true', default=False, help="Force all output files to be re-created (default False)")
+    parser.add_argument("--nolock", action="store_true", default=False, help="Do not lock the working directory (useful for SLURM preemptible/kill-requeue partitions).")
     parser.add_argument("--debug", action="store_true", default=False, help="Allow to debug rules with e.g. PDB. This flag allows to set breakpoints in run blocks.")
 
 

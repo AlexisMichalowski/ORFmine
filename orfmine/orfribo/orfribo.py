@@ -88,6 +88,7 @@ def start_orfribo(args: Namespace, config: dict):
         printshellcmds=True,
         config=config,
         force_incomplete=True,
+        lock=not args.nolock,
         cores=args.cores,
         debug=args.debug,
         

@@ -27,8 +27,8 @@ rule index_reference_STAR:
     benchmark:
         str(BENCHMARKS_PATH / "Mapping" / "Genome" / "Star" / "Index" / "Genome_index.txt")
     shell:
-        "mkdir -p {output} && "
-        "STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir {output} --genomeFastaFiles {input} --genomeSAindexNbases 4 > {log} 2>&1 "
+        "rm -rf {output}_STARtmp && mkdir -p {output} && "
+        "STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir {output} --outTmpDir {output}_STARtmp --genomeFastaFiles {input} --genomeSAindexNbases 4 > {log} 2>&1 "
  
        
 rule Mapping_Genome_STAR_Bowtie2:
@@ -58,10 +58,12 @@ rule Mapping_Genome_STAR_Bowtie2:
     benchmark:
        str(BENCHMARKS_PATH / "Mapping" / "Genome" / "Star" / "{sample}_STAR_Bowtie2_Mapping_Genome.benchmark.txt")
     shell:
+        "rm -rf {params.prefix}_STARtmp && "
         "STAR --readFilesCommand zcat "
         " --alignIntronMax {params.introns} "
         " --outReadsUnmapped Fastx "
         " --genomeDir {input.index_star} "
+        " --outTmpDir {params.prefix}_STARtmp "
         " --runThreadN {threads} "
         " --readFilesIn {input.fastq} "
         " --outFileNamePrefix {params.prefix} "

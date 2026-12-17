@@ -27,8 +27,8 @@ rule index_Exome_STAR:
     benchmark:
         str(BENCHMARKS_PATH / "Mapping" / "Exome" / "Star" / "Index" / "Exome_index.txt")
     shell:
-        "mkdir -p {output} && "
-        "STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir {output} --genomeFastaFiles {input} --genomeSAindexNbases 7 > {log} 2>&1"
+        "rm -rf {output}_STARtmp && mkdir -p {output} && "
+        "STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir {output} --outTmpDir {output}_STARtmp --genomeFastaFiles {input} --genomeSAindexNbases 7 > {log} 2>&1"
 
 if config.get('rna_to_exclude'):
     rule Mapping_Exome_STAR_Bowtie2:
@@ -58,10 +58,12 @@ if config.get('rna_to_exclude'):
         benchmark:
             str(BENCHMARKS_PATH / "Mapping" / "Exome" / "Star" / "{sample}_STAR_Bowtie2_Mapping_Exome.benchmark.txt")
         shell:
+            "rm -rf {params.prefix}_STARtmp && "
             "STAR --readFilesCommand zcat "
             " --alignIntronMax {params.introns} "
             " --outReadsUnmapped Fastx "
             " --genomeDir {input.index_star} "
+            " --outTmpDir {params.prefix}_STARtmp "
             " --runThreadN {threads} "
             " --readFilesIn {input.fastq} "
             " --outFileNamePrefix {params.prefix} "
@@ -96,10 +98,12 @@ else:
         benchmark:
             str(BENCHMARKS_PATH / "Mapping" / "Exome" / "Star" / "{sample}_STAR_Bowtie2_Mapping_Exome.benchmark.txt")
         shell:
+            "rm -rf {params.prefix}_STARtmp && "
             "STAR --readFilesCommand zcat "
             " --alignIntronMax {params.introns} "
             " --outReadsUnmapped Fastx "
             " --genomeDir {input.index_star} "
+            " --outTmpDir {params.prefix}_STARtmp "
             " --runThreadN {threads} "
             " --readFilesIn {input.fastq} "
             " --outFileNamePrefix {params.prefix} "
