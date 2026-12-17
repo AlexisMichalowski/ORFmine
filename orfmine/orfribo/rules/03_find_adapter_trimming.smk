@@ -36,7 +36,7 @@ rule adapt_trimming_and_Select_Reads_Lenght:
     output:
         cut_fastq = str(DATA_PROCESSING_PATH / "Trimming" / "Trimmed_fastq" / "{sample}" / ("{sample}.cutadapt" + FRAG_LENGTH_L + ".fastq.gz"))
     resources:
-        mem_mb = MEM_MB
+        mem_mb = min(2000, MEM_MB)
     threads:
         THREADS_NB
     params: 

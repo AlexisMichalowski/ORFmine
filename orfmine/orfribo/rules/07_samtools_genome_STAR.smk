@@ -6,7 +6,7 @@ rule samtools_filter:
     output:
        bam = str(RESULTS_PATH / "BAM" / "Genome" / "{sample}" / "{sample}.bam")
     resources:
-       mem_mb = round(MEM_MB / 3)
+       mem_mb = min(4000, MEM_MB)
     threads:
        THREADS_NB
     params:

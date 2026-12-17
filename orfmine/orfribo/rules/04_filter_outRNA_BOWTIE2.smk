@@ -35,7 +35,7 @@ rule OutRNA_Removing:
     benchmark:
        str(BENCHMARKS_PATH / "Mapping" / "Mapping_Unwanted_Sequence_And_Filtering" / "{sample}_Mapping_Unwanted_Sequence_And_Filtering.benchmark.txt")
     resources: 
-       mem_mb= MEM_MB
+       mem_mb = min(2000, MEM_MB)
     threads:
        THREADS_NB
     shell:

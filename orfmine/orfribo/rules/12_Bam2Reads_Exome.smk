@@ -12,7 +12,7 @@ rule Bam2Reads_Exome:
       bam2read= str(LOGS_PATH / "Bam2Reads_Exome"  / "{sample}.{length}.bam2read.log"),
       offset_grep= str(LOGS_PATH / "Bam2Reads_Exome" / "{sample}.{length}.offset_grep.log")
    resources:
-        mem_mb = round(MEM_MB / 2)
+        mem_mb = min(1500, MEM_MB)
    params:
         outdir = str(DATA_PROCESSING_PATH / "Bam2Reads_Exome" / "{sample}" / "{sample}_{length} /"),
         #outname = "Exome_" + "{lenght}" + " -features_include " + GFF_ELEMENT_TO_COUNT,
