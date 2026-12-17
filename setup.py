@@ -60,7 +60,7 @@ st.setup(
     python_requires=">={}".format(MIN_PY_VER),
     packages=PACKAGES,
     package_data={
-        "orfmine.orfribo": ["config.yaml", "Snakefile", "Rscripts/*"],
+        "orfmine.orfribo": ["config.yaml", "Snakefile", "rules/*", "Rscripts/*"],
         "orfmine.orfold": ["data/*.tab"],
         "orfmine.utilities": ["data/*"],
     },

@@ -103,15 +103,8 @@ def run_orfribo_containerized(args: Namespace):
     input_args = ["--fna", "--gff", "--gff-intergenic", "--fastq"]
     if args.config:
         input_args += ["--config"]
-
-
-    # update default config with from config file, if given; add input file if present
-    if args.config:
-        input_args += ["config"]
-
-    # add input file if present
     if args.rna_to_exclude:
-        input_args += ["rna_to_exclude"]
+        input_args += ["--rna-to-exclude"]
 
     # set root directory of orfribo results
     set_outdir(config=config, args=args)
@@ -126,7 +119,7 @@ def run_orfribo_containerized(args: Namespace):
             prog="orfribo",
             container_type="docker" if args.docker else "singularity",
             dev_mode=args.dev,
-            package_binding={"orfmine": "/home/orfuser/orfmine/orfmine"}
+            package_binding={"orfmine": "/usr/orfuser/orfmine/orfmine"}
         )
 
     cli.show()

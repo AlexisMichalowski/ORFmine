@@ -1,5 +1,6 @@
 from argparse import Namespace
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -21,7 +22,7 @@ def add_container_args(parser):
         required=False,
         action='store_true',
         default=False,
-        help="Flag used to show the docker command line. Must be used in conjunction with '--docker' or '--singularity'"
+        help="Flag used to show the container command line without executing it. Must be used with '--docker' or '--singularity'"
     )
 
     parser.add_argument(
@@ -30,10 +31,30 @@ def add_container_args(parser):
         action='store_true',
         default=False,
         help=(
-            "Enables development mode. Binds the local package directory to its "
-            "corresponding path inside the container, allowing for real-time testing "
-            "and changes without rebuilding the container. Should be used with either "
-            "'--docker' or '--singularity'."
+            "Explicitly bind the local installed 'orfmine' package read-only inside the container "
+            "(enabled by default on this fork unless '--use-container-code' is set)."
+        )
+    )
+
+    parser.add_argument(
+        "--use-container-code",
+        required=False,
+        action='store_true',
+        default=False,
+        help=(
+            "Disable automatic read-only bind-mounting of the local 'orfmine' package and run "
+            "the code baked inside the container image instead."
+        )
+    )
+
+    parser.add_argument(
+        "--sif", "--singularity-image",
+        dest="singularity_image",
+        required=False,
+        default=None,
+        help=(
+            "Path to a local Singularity/Apptainer .sif image to use with '--singularity' "
+            "(overrides docker://<DOCKER_IMAGE>; can also be set via the ORFMINE_SIF env var)."
         )
     )
 
@@ -116,19 +137,30 @@ class ContainerCLI:
 
         self.package_binding = package_binding
         self.dev_mode = dev_mode
+        self.use_container_code = getattr(args, "use_container_code", False)
+        self.bind_local_package = bool(self.package_binding) and (self.dev_mode or not self.use_container_code)
+
+        singularity_image = getattr(args, "singularity_image", None) or os.getenv("ORFMINE_SIF")
+        if container_type == "singularity" and singularity_image:
+            self._validate_file_exists(filepath=singularity_image)
+            singularity_image_url = [str(Path(singularity_image).resolve())]
+        else:
+            singularity_image_url = [f"docker://{self.image_base}"]
 
         self.container_handler = {
             'docker': {
                 'base_cmd': ['docker', 'run', '-it', '--rm'],
                 'binding_flag': '-v',
                 'workdir_flag': '-w',
+                'env_flag': '-e',
                 'image_url': [self.image_base]
             },
             'singularity': {
                 'base_cmd': ['singularity', 'exec'],
                 'binding_flag': '-B',
                 'workdir_flag': '--pwd',
-                'image_url': [f"docker://{self.image_base}"]
+                'env_flag': '--env',
+                'image_url': singularity_image_url
             }
         }
 
@@ -200,25 +232,25 @@ class ContainerCLI:
 
     def _create_outdir(self):
         Path(self.output).mkdir(exist_ok=True, parents=True)
+        (Path(self.output) / ".cache").mkdir(exist_ok=True, parents=True)
             
     def _generate_cli(self):
         """Generate the expected command line from the given container type.
         """
         base_command = self.container_handler[self.container_type]['base_cmd']
         image_url = self.container_handler[self.container_type]['image_url']
+        workdir_flag = self.container_handler[self.container_type]['workdir_flag']
+        env_flag = self.container_handler[self.container_type]['env_flag']
 
         # set optional workdir path on the container
-        workdir_flag = self.container_handler[self.container_type]['workdir_flag']
-        if not self.dev_mode:
-            wd = [workdir_flag, self.workdir] if self.workdir else []
-        else:
-            wd = [workdir_flag, self.container_ipath]
+        wd = [workdir_flag, self.workdir] if self.workdir else []
+
+        # isolate XDG_CACHE_HOME (e.g. Snakemake cache) inside the mounted output directory
+        env_opts = [env_flag, f"XDG_CACHE_HOME={self.container_opath}/.cache"]
 
         # translate the command line
-        self.cli = base_command + self._generate_volume_bindings() + wd + image_url
-
-        if not self.dev_mode:
-            self.cli +=  [self.prog] + self._parse_arguments()
+        self.cli = base_command + self._generate_volume_bindings() + env_opts + wd + image_url
+        self.cli += [self.prog] + self._parse_arguments()
 
     def get_inp_binding_path(self, file_path):
         return f"{Path(file_path).resolve()}:{self.container_ipath}/{Path(file_path).name}"
@@ -246,13 +278,13 @@ class ContainerCLI:
                 container_path = f"{container_path}/{Path(host_file).name}"
                 mnt_point += [binding_flag, f"{Path(host_file).resolve()}:{container_path}"]
 
-        # add package binding - dev-mode
-        if self.dev_mode:
-            if not self.package_binding:
-                print("Error: package_binding must be given as arguments with dev-mode")
-                exit(0)
+        # bind local installed package read-only into the container so local/fork edits execute directly
+        if self.bind_local_package:
             for package_name, container_path in self.package_binding.items():
-                mnt_point += [binding_flag, f"{get_package_path(package_name=package_name)}:{container_path}"]
+                pkg_path = get_package_path(package_name=package_name)
+                if not pkg_path:
+                    raise RuntimeError(f"Could not resolve local installation path for package '{package_name}'")
+                mnt_point += [binding_flag, f"{pkg_path}:{container_path}:ro"]
 
         return mnt_point
 
@@ -262,18 +294,41 @@ class ContainerCLI:
         Returns:
             cmd_arguments (List): List of strings defining the container suited arguments
         """
-        # add all command line arguments except --docker or --singularity if present
-        cmd_arguments = [ argv for argv in self.cmd_args[1:] if argv not in [f"--{x}" for x in self.VALID_CONTAINERS+["dev-mode"] ] ]
+        # strip wrapper-only container flags before forwarding arguments inside the container
+        strip_flags = {
+            *(f"--{x}" for x in self.VALID_CONTAINERS),
+            "--dev",
+            "--dev-mode",
+            "--use-container-code",
+            "--dry-run",
+            "-D",
+        }
+        strip_value_flags = {"--sif", "--singularity-image"}
+
+        cmd_arguments = []
+        skip_next = False
+        for argv in self.cmd_args[1:]:
+            if skip_next:
+                skip_next = False
+                continue
+            if argv in strip_flags:
+                continue
+            if argv in strip_value_flags:
+                skip_next = True
+                continue
+            if any(argv.startswith(f"{flag}=") for flag in strip_value_flags):
+                continue
+            cmd_arguments.append(argv)
 
         # flatten input_files
         input_files = [item for input_file in self.input_files for item in input_file]
 
-        # edit arguments relative to input(s)
-        for arg in cmd_arguments:
+        # edit arguments relative to input(s) and output
+        for idx, arg in enumerate(cmd_arguments):
             if arg in input_files:
-                cmd_arguments[cmd_arguments.index(arg)] = f"{self.container_ipath}/{Path(arg).name}"
+                cmd_arguments[idx] = f"{self.container_ipath}/{Path(arg).name}"
             elif arg == self.output:
-                cmd_arguments[cmd_arguments.index(arg)] = self.container_opath
+                cmd_arguments[idx] = self.container_opath
 
         if self.output_arg not in cmd_arguments:
             cmd_arguments += [self.output_arg, self.container_opath]

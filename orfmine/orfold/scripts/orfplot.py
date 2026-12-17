@@ -169,7 +169,7 @@ def run_orfplot_containerized(parameters: argparse.Namespace):
             prog="orfplot",
             container_type="docker" if parameters.docker else "singularity",
             dev_mode=parameters.dev,
-            package_binding={"orfmine": "/home/orfuser/orfmine/orfmine"}
+            package_binding={"orfmine": "/usr/orfuser/orfmine/orfmine"}
         )
 
     cli.show()

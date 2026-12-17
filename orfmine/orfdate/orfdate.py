@@ -315,7 +315,7 @@ def run_orfdate_containerized(args: arguments.argparse.Namespace):
             container_type="docker" if args.docker else "singularity",
             extra_bindings=extra_bindings,
             dev_mode=args.dev,
-            package_binding={"orfmine": "/home/orfuser/orfmine/orfmine"}
+            package_binding={"orfmine": "/usr/orfuser/orfmine/orfmine"}
         )
 
     cli.show()

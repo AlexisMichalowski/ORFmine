@@ -377,7 +377,7 @@ def run_gff2prot_containerized(args):
             prog="gff2prot",
             container_type="docker" if args.docker else "singularity",
             dev_mode=args.dev,
-            package_binding={"orfmine": "/home/orfuser/orfmine/orfmine"}
+            package_binding={"orfmine": "/usr/orfuser/orfmine/orfmine"}
         )
     
     cli.show()
