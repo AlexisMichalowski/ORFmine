@@ -36,9 +36,10 @@ max_read_length: 35
 gff_feature: "CDS"
 
 
-# Minimum mean of in-frame reads in coding region to select specific read lengths
-mean_threshold: ""
-median_threshold: "70"
+# Minimum mean and median of in-frame reads (%) in coding regions to select specific read lengths
+# Set to 0 (or "") to disable one of the two thresholds
+mean_threshold: 70
+median_threshold: 70
 
 # List of features to look for in the intergenic gff of the genome #modif = Non_coding 
 intergenic_features: "nc_intergenic"  

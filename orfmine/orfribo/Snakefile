@@ -86,8 +86,14 @@ BENCHMARKS_PATH.mkdir(parents=True, exist_ok=True)
 MIN_READ_LENGTH = str(config['min_read_length'])
 MAX_READ_LENGTH = str(config['max_read_length'])
 #NAME_GFF_ATTRIBUTE = config['gff_attribute']
-ORFSTATS_THRESHOLD_MEAN = config['mean_threshold']
-ORFSTATS_THRESHOLD_MEDIAN = config['median_threshold']
+def _format_threshold(val):
+    if val is None or str(val).strip() == "":
+        return ""
+    fval = float(val)
+    return str(int(fval)) if fval.is_integer() else str(fval)
+
+ORFSTATS_THRESHOLD_MEAN = _format_threshold(config.get('mean_threshold', ""))
+ORFSTATS_THRESHOLD_MEDIAN = _format_threshold(config.get('median_threshold', ""))
 GFF_ELEMENT_TO_COUNT = config['gff_feature']
 def _is_truthy(val):
     if isinstance(val, bool):
