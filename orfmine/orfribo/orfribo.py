@@ -82,7 +82,7 @@ def start_orfribo(args: Namespace, config: dict):
     snakemake.snakemake(
         snakefile=snakefile,
         dryrun=args.preview,
-        nodes=args.jobs,
+        nodes=args.jobs if args.jobs is not None else args.cores,
         resources=resources,
         #forceall=args.forceall,
         printshellcmds=True,

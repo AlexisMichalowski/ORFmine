@@ -75,7 +75,7 @@ def get_parser():
     parser.add_argument("--ram", help="Maximum allowed RAM to use (Mb). Defaults: 2000.", type=int, default=2000)
     parser.add_argument("--cores", help="Number of provided cores. Defaults to 3.", type=int, default=1)
     parser.add_argument("--threads", help="Maximum number of threads to use. Default : 3", type=int, default=3)
-    parser.add_argument("-j", "--jobs", type=int, default=1, help="Use at most N CPU cluster/cloud jobs in parallel. For local execution this is an alias for --cores. (default: 1)")
+    parser.add_argument("-j", "--jobs", type=int, default=None, help="Use at most N jobs in parallel. Defaults to --cores.")
     parser.add_argument("-P", "--preview", action='store_true', default=False, help="Only dry-run the workflow (default False)")
     parser.add_argument('--dag', action='store_true', default=False, help='Generate a DAG image of the worfklow ("dag.svg")')
     parser.add_argument("-F", "--forceall", action='store_true', default=False, help="Force all output files to be re-created (default False)")
