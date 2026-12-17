@@ -89,8 +89,13 @@ MAX_READ_LENGTH = str(config['max_read_length'])
 ORFSTATS_THRESHOLD_MEAN = config['mean_threshold']
 ORFSTATS_THRESHOLD_MEDIAN = config['median_threshold']
 GFF_ELEMENT_TO_COUNT = config['gff_feature']
-ARE_ADAPTERS_TRIMMED = "1" if config['trimmed'] else "0"
-SEQUENCE_ADAPTER = config['adapter']
+def _is_truthy(val):
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in ("1", "true", "yes")
+
+ARE_ADAPTERS_TRIMMED = "1" if _is_truthy(config.get('trimmed', False)) else "0"
+SEQUENCE_ADAPTER = (config.get('adapter') or "").strip()
 FEATURES_TO_COUNT = config['intergenic_features']
 MULTIMAPPING = config["multi_alignement"]
 MAPPING_TOOL= config["aligner"]

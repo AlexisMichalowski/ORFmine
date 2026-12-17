@@ -10,15 +10,23 @@ rule find_adapter:
         sed = str(LOGS_PATH / "Trimming" / "Adapters" / "{sample}.sed.log"),
         echo = str(LOGS_PATH / "Trimming" / "Adapters" / "{sample}.echo.log"),
         touch = str(LOGS_PATH / "Trimming" / "Adapters" / "{sample}.touch.log"),
-        already_trimmed = str(LOGS_PATH / "Trimming" / "Adapters" / "{sample}.altready_trimmed.log")
+        already_trimmed = str(LOGS_PATH / "Trimming" / "Adapters" / "{sample}.already_trimmed.log")
      params:
-           str(DATA_PROCESSING_PATH / "Trimming" / "Adapters" / "{sample}" "/")
+        outdir = str(DATA_PROCESSING_PATH / "Trimming" / "Adapters" / "{sample}"),
+        trimmed = ARE_ADAPTERS_TRIMMED,
+        adapter = SEQUENCE_ADAPTER,
+        rscript = find_adapter_sequence
      shell:
-        "touch {output.adapter} 2> {log.touch};"
-        "if [ -z " + SEQUENCE_ADAPTER + " ]; then "
-        "Rscript " + find_adapter_sequence + " {input.fastq} " + " {params} " + "2> {log.rscript} ;"
-        "elif [ '" + ARE_ADAPTERS_TRIMMED + "' = 'no' ]; then echo " + SEQUENCE_ADAPTER + " 1> {output.adapter} 2> {log.echo};"
-        "fi;"
+        """
+        touch {output.adapter} 2> {log.touch}
+        if [ "{params.trimmed}" = "1" ]; then
+            echo "Reads are already trimmed; skipping adapter detection." > {log.already_trimmed}
+        elif [ -n "{params.adapter}" ]; then
+            echo "{params.adapter}" > {output.adapter} 2> {log.echo}
+        else
+            Rscript {params.rscript} {input.fastq} {params.outdir} 2> {log.rscript}
+        fi
+        """
 
 
 rule adapt_trimming_and_Select_Reads_Lenght:
@@ -44,12 +52,17 @@ rule adapt_trimming_and_Select_Reads_Lenght:
         str(BENCHMARKS_PATH / "Trimming" / "Trimmed_fastq" / "{sample}_adapt_trimming.txt")
     shell:
         """
-        if [ {params.trimmed} == 1 ]; then
+        if [ "{params.trimmed}" = "1" ]; then
+            echo "Reads are already trimmed; applying length/N filtering only." > {log.trim_value}
             cutadapt -e 0.125 -j {threads} --max-n=1 -m {params.min} -M {params.max} -o {output.cut_fastq} {input.fastq} 1>> {log.cutadapt_out} 2> {log.cutadapt}
-            echo "Reads are already trimmed." > {log.cutadapt_out}
-        elif  [ {params.trimmed} == 0 ]; then
-            adapter_sequence=$(cat {input.adapt_seq})        
-            cutadapt -a $adapter_sequence --trimmed-only -e 0.125 -j {threads} --max-n=1 -m  {params.min}  -M {params.max} -o {output.cut_fastq} {input.fastq} 1>> {log.cutadapt_out} 2> {log.cutadapt}
+        elif [ "{params.trimmed}" = "0" ]; then
+            adapter_sequence=$(tr -d '[:space:]' < {input.adapt_seq})
+            if [ -z "$adapter_sequence" ]; then
+                echo "ERROR: No adapter sequence provided or detected for {input.fastq}." >&2
+                exit 1
+            fi
+            echo "Trimming with adapter: $adapter_sequence" > {log.trim_value}
+            cutadapt -a "$adapter_sequence" --trimmed-only -e 0.125 -j {threads} --max-n=1 -m {params.min} -M {params.max} -o {output.cut_fastq} {input.fastq} 1>> {log.cutadapt_out} 2> {log.cutadapt}
         fi
         """
 

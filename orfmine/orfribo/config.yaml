@@ -19,8 +19,8 @@ fastq: ""
 # set base directory location for orfribo outputs (optional - default='./orfribo_%datetime')
 out: "ORFribo"
 
-# Are the sequencing adapters already removed in fastq files ? True or False
-trimmed: "0" 
+# Are the sequencing adapters already removed in fastq files ? true or false
+trimmed: false
 
 # Adapter sequence (Example sequence for Illumina TruSeq™ single or CD index : "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA")
 # Put "" if unknown, RiboDoc_BAM2Reads will try to find it for you
