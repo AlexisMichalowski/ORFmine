@@ -44,6 +44,7 @@ rule Mapping_Genome_STAR_Bowtie2:
     params:
        index_names_bowtie2 = str(DATA_PROCESSING_PATH / "Mapping" / "Genome" / "Bowtie2" / "Index" / "index_bowtie2"),
        prefix = str(DATA_PROCESSING_PATH / "Mapping" / "Genome" / "Star" / "Results" / "{sample}" / "{sample}_"),
+       multi_map = MULTIMAPPING,
        introns = INTRONS_LENGTH
     threads: 
        THREADS_NB
@@ -57,14 +58,15 @@ rule Mapping_Genome_STAR_Bowtie2:
     benchmark:
        str(BENCHMARKS_PATH / "Mapping" / "Genome" / "Star" / "{sample}_STAR_Bowtie2_Mapping_Genome.benchmark.txt")
     shell:
-        "STAR --readFilesCommand zcat " 
+        "STAR --readFilesCommand zcat "
         " --alignIntronMax {params.introns} "
         " --outReadsUnmapped Fastx "
-        " --genomeDir {input.index_star}"
-        " --runThreadN {threads} " 
-        " --readFilesIn {input.fastq} " 
-        " --outFileNamePrefix {params.prefix} 2>> {log.star}; " 
-        "bowtie2 -x {params.index_names_bowtie2} --threads {threads} -U {output.met1} -S {output.sam_bowtie2} 2>> {log.bowtie2_out}" 
+        " --genomeDir {input.index_star} "
+        " --runThreadN {threads} "
+        " --readFilesIn {input.fastq} "
+        " --outFileNamePrefix {params.prefix} "
+        " --outFilterMultimapNmax {params.multi_map} 2>> {log.star}; "
+        "bowtie2 -x {params.index_names_bowtie2} --threads {threads} -k {params.multi_map} -U {output.met1} -S {output.sam_bowtie2} 2>> {log.bowtie2_out}"
 	        
 #rule compressed_unmapped_ALL_RNA:
 #   input:
