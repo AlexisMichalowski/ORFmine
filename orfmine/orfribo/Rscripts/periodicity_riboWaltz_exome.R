@@ -246,6 +246,7 @@ result = tryCatch({
   min_size <- as.numeric(args[3])
   max_size <- as.numeric(args[4])
   outdir <- args[5]
+  allowlist_file <- if (length(args) >= 6) args[6] else ""
   dir.create(file.path(outdir), showWarnings=F, recursive=TRUE)
   
   # Read config file
@@ -264,6 +265,19 @@ result = tryCatch({
   annotation_db <- riboWaltz::create_annotation(gtf_file)
   annotation_db_transcript_with_cds0l <- data.table(annotation_db)
   annotation_db_transcript <- annotation_db_transcript_with_cds0l[annotation_db_transcript_with_cds0l$l_cds > 0,]
+
+  # Optional transcript allowlist filter (e.g. Verified non-mitochondrial CDSs only)
+  if (nzchar(allowlist_file) && file.exists(allowlist_file)) {
+    allow_ids <- trimws(readLines(allowlist_file, warn = FALSE))
+    allow_ids <- allow_ids[nzchar(allow_ids)]
+    if (length(allow_ids) > 0) {
+      allow_tx <- unique(c(allow_ids, paste0(allow_ids, "_mRNA")))
+      n_before <- nrow(annotation_db_transcript)
+      annotation_db_transcript <- annotation_db_transcript[annotation_db_transcript$transcript %in% allow_tx, ]
+      cat(sprintf("Filtered riboWaltz annotation using %s: %d -> %d transcripts\n",
+                  allowlist_file, n_before, nrow(annotation_db_transcript)))
+    }
+  }
   
   # Free unused memory
   rm(list=c("annotation_db","annotation_db_transcript_with_cds0l"))

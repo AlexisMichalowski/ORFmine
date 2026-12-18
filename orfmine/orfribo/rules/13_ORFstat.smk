@@ -2,6 +2,7 @@
 rule ORFstats:
     input:
         psite_table = str(DATA_PROCESSING_PATH / "RiboWaltz" / "{sample}" / "psite_offset.csv"),
+        allowlist = str(DATA_PROCESSING_PATH / "Exome" / "phasing_cds_allowlist.txt"),
         reads = str(DATA_PROCESSING_PATH / "Bam2Reads_Exome" / "{sample}"/ ("{sample}_{length}/Exome_{length}_reads.tab"))
     output:
         stats = str(DATA_PROCESSING_PATH / "Bam2Reads_Exome" / "{sample}" / "{sample}_{length}" / ("Exome_{length}_reads.stats"))
@@ -15,5 +16,5 @@ rule ORFstats:
         read_length = "{length}"
     shell:
         "set +o pipefail;"
-        "orfstats -tab {input.reads} -N 10 -out {params.outdir}  2> {log.orfstats}  ;"
+        "orfstats -tab {input.reads} -N 10 -include_ids {input.allowlist} -out {params.outdir}  2> {log.orfstats}  ;"
 

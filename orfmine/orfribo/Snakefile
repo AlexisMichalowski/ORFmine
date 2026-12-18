@@ -95,6 +95,12 @@ def _format_threshold(val):
 ORFSTATS_THRESHOLD_MEAN = _format_threshold(config.get('mean_threshold', ""))
 ORFSTATS_THRESHOLD_MEDIAN = _format_threshold(config.get('median_threshold', ""))
 GFF_ELEMENT_TO_COUNT = config['gff_feature']
+PHASING_ATTR = (config.get('phasing_attr') or "").strip()
+_phasing_chr_excl = config.get('phasing_chr_exclude') or []
+if isinstance(_phasing_chr_excl, str):
+    PHASING_CHR_EXCLUDE = [c.strip() for c in _phasing_chr_excl.split() if c.strip()]
+else:
+    PHASING_CHR_EXCLUDE = [str(c).strip() for c in _phasing_chr_excl if str(c).strip()]
 def _is_truthy(val):
     if isinstance(val, bool):
         return val

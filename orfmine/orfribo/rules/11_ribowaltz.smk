@@ -2,6 +2,7 @@
 rule riboWaltz_Exome:
     input:
         Exome_gtf = str(DATA_PROCESSING_PATH / "Exome" / ("Exome_elongated.exons_" +  Path(str(GFF_PATH)).stem + ".gtf")),
+        allowlist = str(DATA_PROCESSING_PATH / "Exome" / "phasing_cds_allowlist.txt"),
         #config= pkg_resources.resource_filename("orfribo", "config.yaml"),
         #config=config.get("config", ""),
         bam_folder = str(RESULTS_PATH / "BAM" / "Exome" / "{sample}" / "{sample}.bam.bai")
@@ -10,16 +11,16 @@ rule riboWaltz_Exome:
     resources:
         mem_mb = min(6000, MEM_MB)
     priority: 11
-    params: 
+    params:
         bam_folder = str(RESULTS_PATH / "BAM" / "Exome" / "{sample}"),
-	psite_dir = str(RESULTS_PATH / "Psite /"),
-	ribo = str(DATA_PROCESSING_PATH / "RiboWaltz" / "{sample} /"),
+        psite_dir = str(RESULTS_PATH / "Psite"),
+        ribo = str(DATA_PROCESSING_PATH / "RiboWaltz" / "{sample}"),
         psite = str(RESULTS_PATH / "Psite" / "{sample}_psite_table.csv"),
         min_length = MIN_READ_LENGTH,
         max_length = MAX_READ_LENGTH
     shell:
         "touch {output.psite_table} ; "
-        "Rscript {periodicity_riboWaltz_exome} {input.Exome_gtf} {params.bam_folder} {params.min_length} {params.max_length}  {params.ribo} ; "
+        "Rscript {periodicity_riboWaltz_exome} {input.Exome_gtf} {params.bam_folder} {params.min_length} {params.max_length} {params.ribo} {input.allowlist} ; "
         "rm -f {OUT_BASE_PATH}/Rplots.pdf ; "
         "mkdir -p {params.psite_dir} ; "
         "cp {output.psite_table} {params.psite}"

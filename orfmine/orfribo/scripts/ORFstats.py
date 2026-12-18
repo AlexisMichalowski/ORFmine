@@ -35,6 +35,12 @@ def get_args():
                         default="./",
                         nargs="?",
                         help="Path to output directory (default='./')")
+    parser.add_argument("-include_ids",
+                        type=str,
+                        required=False,
+                        default=None,
+                        nargs="?",
+                        help="Optional file listing CDS IDs (one per line) to include in phasing statistics. Empty file disables filtering.")
 
     args = parser.parse_args()
     return args
@@ -53,13 +59,30 @@ def main():
     
     dico = {"P0": [], "P1": [], "P2": []}
 
+    allowed_ids = None
+    if parameters.include_ids:
+        inc_path = Path(parameters.include_ids)
+        if inc_path.is_file():
+            with open(inc_path, 'r') as inc_f:
+                ids = {line.strip() for line in inc_f if line.strip()}
+            if ids:
+                allowed_ids = ids
+
     with open(parameters.tab, 'r') as f:
         next(f)
         for line in f:
-            if int(line.split()[1]) >= parameters.N:
-                dico["P0"].append(float(line.split()[5]))
-                dico["P1"].append(float(line.split()[6]))
-                dico["P2"].append(float(line.split()[7]))
+            parts = line.split()
+            if len(parts) < 8:
+                continue
+            if allowed_ids is not None:
+                seq_id = parts[0]
+                base_id = seq_id[:-4] if seq_id.endswith("_CDS") else seq_id
+                if seq_id not in allowed_ids and base_id not in allowed_ids:
+                    continue
+            if int(parts[1]) >= parameters.N:
+                dico["P0"].append(float(parts[5]))
+                dico["P1"].append(float(parts[6]))
+                dico["P2"].append(float(parts[7]))
             
             
     #  M E A N :
