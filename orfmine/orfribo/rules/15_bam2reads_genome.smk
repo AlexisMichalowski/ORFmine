@@ -37,7 +37,7 @@ rule Bam2Reads_Genome:
                 else
                    echo "Le fichier $selected_file n'existe pas" >> {log.bam2read}
                 fi
-                offset=$(grep '{params.sample_name}' {input.psite_table} 2> {log.offset_grep} | grep '^{params.reads_length}' 2>> {log.offset_grep} | cut -f7 2>> {log.offset_grep}) 2>> {log.offset_grep};
+                offset=$(awk -F'\\t' -v len="{params.reads_length}" 'NR > 1 && $1 == len {{if ($5 ~ /^[0-9]+$/) print $5; else if ($7 ~ /^[0-9]+$/) print $7; exit}}' {input.psite_table} 2> {log.offset_grep})
                 if [ -z "${{offset}}" ]; then offset=12; fi
                 bam2reads -shift ${{offset}} -kmer {params.reads_length} -gff {input.intergenic_gff} -bam {input.bam} -outpath {params.outdir} -outname Genome_{params.reads_length} -features_include {params.feature} 2> {log.bam2read} || true ;
                 in_lengths_list="True"

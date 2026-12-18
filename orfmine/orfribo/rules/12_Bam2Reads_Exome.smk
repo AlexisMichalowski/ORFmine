@@ -14,7 +14,7 @@ rule Bam2Reads_Exome:
    resources:
         mem_mb = min(1500, MEM_MB)
    params:
-        outdir = str(DATA_PROCESSING_PATH / "Bam2Reads_Exome" / "{sample}" / "{sample}_{length} /"),
+        outdir = str(DATA_PROCESSING_PATH / "Bam2Reads_Exome" / "{sample}" / "{sample}_{length}"),
         #outname = "Exome_" + "{lenght}" + " -features_include " + GFF_ELEMENT_TO_COUNT,
         sample_name = "{sample}",
         read_length = "{length}",
@@ -27,9 +27,9 @@ rule Bam2Reads_Exome:
    shell:
         """
         set +o pipefail
-        offset=$(grep {params.sample_name} {input.psite_table} 2> {log.offset_grep} | grep ^{params.read_length} 2>> {log.offset_grep} | cut -f7 2>> {log.offset_grep}) 2>> {log.offset_grep}
+        offset=$(awk -F'\\t' -v len="{params.read_length}" 'NR > 1 && $1 == len {{if ($5 ~ /^[0-9]+$/) print $5; else if ($7 ~ /^[0-9]+$/) print $7; exit}}' {input.psite_table} 2> {log.offset_grep})
+        if [ -z "$offset" ]; then offset=12 ; fi
         echo "$offset"
-        if [ "$offset" = "" ]; then offset=12 ; fi
         bam2reads -shift $offset -kmer {params.read_length} -gff {input.gff} -bam {input.bam} -outpath {params.outdir} -outname Exome_{params.read_length} -features_include {params.features} 2> {log.bam2read} 
         """
         
