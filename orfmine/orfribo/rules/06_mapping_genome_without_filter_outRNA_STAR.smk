@@ -60,6 +60,7 @@ rule Mapping_Genome_STAR_Bowtie2:
     shell:
         "rm -rf {params.prefix}_STARtmp && "
         "STAR --readFilesCommand zcat "
+        " --alignEndsType EndToEnd "
         " --alignIntronMax {params.introns} "
         " --outReadsUnmapped Fastx "
         " --genomeDir {input.index_star} "

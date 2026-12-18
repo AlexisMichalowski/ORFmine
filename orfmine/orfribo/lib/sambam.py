@@ -60,7 +60,14 @@ def get_stranded_region_coverage_reduced(
     bam = init_pysam_bam(bamfile)
     try:
         for read in bam.fetch(chromosome, start, end + 1):
-            reduced_pos = read.positions[reduced_index]
+            if read.flag != ali_strand:
+                continue
+            if kmers != [TOTAL_KEYNAME] and read.rlen not in kmers:
+                continue
+            positions = read.positions
+            if reduced_index >= len(positions) or reduced_index < -len(positions):
+                continue
+            reduced_pos = positions[reduced_index]
             try: # Each concerned pos is already init
                 pos_cov[read.flag][reduced_pos + 1][TOTAL_KEYNAME] += 1
                 try:
@@ -151,7 +158,12 @@ def count_selected_kmers(chromosome, ali_strand,
     bam = init_pysam_bam(bamfile)
     try:
         for read in bam.fetch(chromosome, start, end + 1): # +1 as end excluded
-            reduced_pos = read.positions[reduced_index]
+            if read.flag != ali_strand or read.rlen not in kmers:
+                continue
+            positions = read.positions
+            if reduced_index >= len(positions) or reduced_index < -len(positions):
+                continue
+            reduced_pos = positions[reduced_index]
             # start and end already have the -1 shift applied
             if reduced_pos >= start and reduced_pos <= end:
                 try:
@@ -179,7 +191,12 @@ def count_all_kmers(chromosome, ali_strand, start, end, bamfile, reduced_index):
 
     try:
         for read in bam.fetch(chromosome, start, end + 1):
-            reduced_pos = read.positions[reduced_index]
+            if read.flag != ali_strand:
+                continue
+            positions = read.positions
+            if reduced_index >= len(positions) or reduced_index < -len(positions):
+                continue
+            reduced_pos = positions[reduced_index]
             if reduced_pos >= start and reduced_pos <= end:
                 try:
                     all_kmers_counts[read.flag][TOTAL_KEYNAME] += 1
@@ -290,7 +307,10 @@ def get_env_reduced_pos(reference, strand, five_prime_1b, three_prime_1b,
                 continue
             #if read.flag != ali_strand:
             #    continue
-            reduced_pos = read.positions[reduced_index]
+            positions = read.positions
+            if reduced_index >= len(positions) or reduced_index < -len(positions):
+                continue
+            reduced_pos = positions[reduced_index]
             relative_pos = (reduced_pos - ref_pos) * one_strand
             try:
                 meta_codon[relative_pos][read.rlen] += 1

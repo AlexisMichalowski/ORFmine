@@ -60,6 +60,7 @@ if config.get('rna_to_exclude'):
         shell:
             "rm -rf {params.prefix}_STARtmp && "
             "STAR --readFilesCommand zcat "
+            " --alignEndsType EndToEnd "
             " --alignIntronMax {params.introns} "
             " --outReadsUnmapped Fastx "
             " --genomeDir {input.index_star} "
@@ -100,6 +101,7 @@ else:
         shell:
             "rm -rf {params.prefix}_STARtmp && "
             "STAR --readFilesCommand zcat "
+            " --alignEndsType EndToEnd "
             " --alignIntronMax {params.introns} "
             " --outReadsUnmapped Fastx "
             " --genomeDir {input.index_star} "
